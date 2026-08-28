@@ -12,53 +12,56 @@ import { useEffect, useRef, useState } from "react";
 // through warm earthy colours, the middle through rich pink/red/mauve/plum
 // and turquoise, and the upper register into bright purple/fuchsia/orange/
 // blue/electric-cyan/violet tones.
+
+
 const KEY_COLOUR_STOPS: Array<[number, string]> = [
   // LOWER / WARM / EARTHY REGISTER
-  [0.00, "#351A16"], // deep brown-black red
-  [0.025, "#4A241C"], // deep red-brown
-  [0.055, "#5B2D22"], // rich dark brown
-  [0.085, "#70402A"], // warm chestnut
-  [0.115, "#875335"], // rich earthy brown
-  [0.145, "#6D6B32"], // deep olive
-  [0.175, "#4F6332"], // olive green
-  [0.205, "#314B55"], // subdued deep blue
-  [0.235, "#536A58"], // muted forest green
-  [0.265, "#8D704D"], // earthy tan
-  [0.295, "#B88A62"], // muted tan
-  [0.325, "#D7B58A"], // beige
-  [0.35, "#D9B08F"], // muted skin
-  [0.375, "#E8B39A"], // skin / warm nude
-  [0.40, "#F39A7A"], // peach
-  [0.425, "#F26B5B"], // coral
-  [0.45, "#C87555"], // terracotta
-  [0.475, "#8D8A42"], // olive-gold
-  [0.50, "#65733A"], // moss olive
+  [0.00, "#351A16"],
+  [0.025, "#4A241C"],
+  [0.055, "#5B2D22"],
+  [0.085, "#70402A"],
+  [0.115, "#875335"],
+  [0.145, "#6D6B32"],
+  [0.175, "#4F6332"],
+  [0.205, "#314B55"],
+  [0.235, "#536A58"],
+  [0.265, "#8D704D"],
+  [0.295, "#b84949"],
+  [0.325, "#D7B58A"],
+  [0.35, "#D9B08F"],
+  [0.375, "#c6490f"],
+  [0.40, "#dd1c1c"], //G - red
+  [0.425, "#F26B5B"],
+  [0.45, "#C87555"],
+  [0.475, "#83470e"],
+  [0.50, "#299369"],
 
-  // MIDDLE REGISTER
-  [0.525, "#7E332E"], // deep warm red
-  [0.55, "#A63D3D"], // warm red
-  [0.575, "#D83B70"], // pink-red
-  [0.60, "#C65378"], // rose
-  [0.625, "#A85586"], // mauve
-  [0.65, "#8C456F"], // dusty mauve
-  [0.675, "#6F315F"], // plum
-  [0.70, "#9A4665"], // muted berry
-  [0.725, "#B84F72"], // rich berry
-  [0.75, "#20BFAE"], // turquoise
-  [0.775, "#39B99B"], // soft turquoise-green
+  // MIDDLE REGISTER — MORE CHROMATIC / MIXED
+  [0.525, "#7E332E"],  // deep red
+  [0.55,  "#B83F58"],  // crimson rose
+  [0.575, "#D83B70"],  // hot pink
+  [0.60,  "#ae6941"],  // magenta-mauve
+  [0.625, "#7545A8"],  // violet
+  [0.65,  "#4B4DB8"],  // indigo
+  [0.675, "#315FAE"],  // deep blue
+  [0.70,  "#287FB5"],   // blue-teal
+  [0.725, "#20AFA9"],  // turquoise
+  [0.75,  "#42b294"],  // turquoise-green
+  [0.775, "#43BFE0"],  // cyan-blue
+  [0.80,  "#132dd6"],  // periwinkle
 
   // UPPER / COOL / BRIGHT REGISTER
-  [0.81, "#7A35E8"], // bright purple
-  [0.835, "#A83DE8"], // vivid violet
-  [0.86, "#E51B91"], // fuchsia pink
-  [0.885, "#F04F8A"], // bright pink-coral
-  [0.90, "#F36B35"], // orange-coral
-  [0.92, "#35C86A"], // bright green
-  [0.94, "#2458F5"], // electric blue
-  [0.955, "#57BFFF"], // sky blue
-  [0.97, "#19D9E8"], // electric cyan
-  [0.985, "#48F0D5"], // bright cyan-green
-  [1.00, "#7B4DFF"], // violet
+  [0.815, "#7A35E8"],  // bright purple
+  [0.835, "#A83DE8"],  // vivid violet
+  [0.86,  "#E51B91"],  // fuchsia
+  [0.885, "#F04F8A"],  // pink-coral
+  [0.90,  "#F36B35"],  // orange-coral
+  [0.92,  "#35C86A"],  // bright green
+  [0.94,  "#2458F5"],  // electric blue
+  [0.955, "#57BFFF"],  // sky blue
+  [0.97,  "#19D9E8"],  // electric cyan
+  [0.985, "#48F0D5"],  // bright cyan-green
+  [1.00,  "#7B4DFF"],  // violet
 ];
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -219,7 +222,7 @@ void main() {
   // Pure pigment accumulation. No alpha-to-white compositing.
   fragColor = vec4(base + splat * color, 1.0);
 }
-`
+`;
 
 const ADVECTION_FRAG = `#version 300 es
 precision highp float;
@@ -545,6 +548,13 @@ function deleteDoubleFBO(gl: WebGL2RenderingContext, fbo: DoubleFBO | null) {
   deleteFBO(gl, fbo.write);
 }
 
+// Convert a MIDI note number to a readable piano note name.
+function midiToName(note: number): string {
+  const names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const octave = Math.floor(note / 12) - 1;
+  return `${names[note % 12]}${octave}`;
+}
+
 // =====================================================
 // MAIN APP COMPONENT
 // =====================================================
@@ -567,7 +577,7 @@ export default function Home() {
   >(null);
 
   const heldNotes = useRef<Set<number>>(new Set());
-  const delayedSplats = useRef<ReturnType<typeof window.setTimeout>[]>([]);
+  const delayedSplats = useRef<number[]>([]);
   const [midiStatus, setMidiStatus] = useState("Connecting to MIDI...");
   const [activeNotes, setActiveNotes] = useState(0);
   const [lastNote, setLastNote] = useState("--");
@@ -576,9 +586,10 @@ export default function Home() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (canvas === null) return;
+    const canvasElement: HTMLCanvasElement = canvas;
 
-    const gl = canvas.getContext("webgl2", {
+    const glContext = canvasElement.getContext("webgl2", {
       alpha: false,
       depth: false,
       stencil: false,
@@ -586,10 +597,12 @@ export default function Home() {
       preserveDrawingBuffer: false,
     });
 
-    if (!gl) {
+    if (!glContext) {
       setGlError("WebGL2 is not supported in your browser.");
       return;
     }
+
+    const gl: WebGL2RenderingContext = glContext;
 
     if (!gl.getExtension("EXT_color_buffer_float")) {
       setGlError("Your GPU does not support float framebuffers required for fluid simulation.");
@@ -646,7 +659,7 @@ export default function Home() {
     let pressure: DoubleFBO | null = null;
 
     function getResolution(base: number) {
-      const aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
+      const aspect = canvasElement.clientWidth / Math.max(canvasElement.clientHeight, 1);
       if (aspect > 1) {
         return { width: Math.round(base * aspect), height: Math.round(base) };
       }
@@ -684,14 +697,14 @@ export default function Home() {
 
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const width = Math.floor(canvas.clientWidth * dpr);
-      const height = Math.floor(canvas.clientHeight * dpr);
+      const width = Math.floor(canvasElement.clientWidth * dpr);
+      const height = Math.floor(canvasElement.clientHeight * dpr);
 
       if (width <= 0 || height <= 0) return;
 
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
+      if (canvasElement.width !== width || canvasElement.height !== height) {
+        canvasElement.width = width;
+        canvasElement.height = height;
         initFBOs();
       }
     }
@@ -723,7 +736,7 @@ export default function Home() {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, velocity.read.texture);
       gl.uniform1i(programs.splat.uniforms.uTarget, 0);
-      gl.uniform1f(programs.splat.uniforms.aspectRatio, canvas.width / canvas.height);
+      gl.uniform1f(programs.splat.uniforms.aspectRatio, canvasElement.width / canvasElement.height);
       gl.uniform2f(programs.splat.uniforms.point, x, y);
       gl.uniform1f(programs.splat.uniforms.angle, angle);
       gl.uniform1f(programs.splat.uniforms.stretch, stretch);
@@ -764,7 +777,6 @@ export default function Home() {
 
       // Vorticity Confinement
       gl.useProgram(programs.vorticity.program);
-      gl.uniform2f(programs.vorticity.uniforms.texelSize, 1 / velocity.width, 1 / velocity.height);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, velocity.read.texture);
       gl.uniform1i(programs.vorticity.uniforms.uVelocity, 0);
@@ -773,7 +785,6 @@ export default function Home() {
       gl.uniform1i(programs.vorticity.uniforms.uCurl, 1);
       gl.uniform1f(programs.vorticity.uniforms.curlStrength, CURL_STRENGTH);
       gl.uniform1f(programs.vorticity.uniforms.dt, dt);
-      blit(velocity.write.fbo, velocity.width, velocity.height);
       blit(velocity.write.fbo, velocity.width, velocity.height);
       velocity.swap();
 
@@ -855,7 +866,7 @@ export default function Home() {
       gl.bindTexture(gl.TEXTURE_2D, dye.read.texture);
       gl.uniform1i(programs.display.uniforms.uTexture, 0);
       gl.uniform3f(programs.display.uniforms.uPaperColor, 0.055, 0.065, 0.075);
-      blit(null, canvas.width, canvas.height);
+      blit(null, canvasElement.width, canvasElement.height);
     }
 
     let lastTime = performance.now();
@@ -867,7 +878,7 @@ export default function Home() {
       const dt = Math.min((now - lastTime) / 1000, 0.033);
       lastTime = now;
 
-      step(dt);
+      step(dt*0.5);
       render();
 
       raf = requestAnimationFrame(loop);
@@ -988,9 +999,39 @@ export default function Home() {
       0.92
     );
 
-    // Completely random travel direction. Pitch determines where the
-    // paint is born; it no longer determines where it travels.
-    const angle = Math.random() * Math.PI * 2;
+    // Keep the travel direction random, but gently bias it toward the
+    // other currently-held notes so chords visually draw toward each other.
+    // The random component keeps every movement organic and unpredictable.
+   const otherNotes = [...heldNotes.current].filter((n) => n !== note);
+    let angle: number;
+
+    if (otherNotes.length > 0) {
+      let targetX = 0;
+      let targetY = 0;
+
+      for (const otherNote of otherNotes) {
+        const otherPitch = Math.min(Math.max((otherNote - 21) / 87, 0), 1);
+        targetX += Math.min(
+          Math.max(0.10 + otherPitch * 0.80, 0.06),
+          0.94
+        );
+        targetY += Math.min(
+          Math.max(0.76 - otherPitch * 0.52, 0.08),
+          0.92
+        );
+      }
+
+      targetX /= otherNotes.length;
+      targetY /= otherNotes.length;
+
+      const towardX = targetX - x;
+      const towardY = targetY - y;
+      const towardAngle = Math.atan2(towardY, towardX);
+      const randomOffset = (Math.random() - 0.5) * Math.PI * 0.90;
+      angle = towardAngle + randomOffset;
+    } else {
+      angle = Math.random() * Math.PI * 2;
+    }
 
     // Strong separation between soft and hard playing.
     const force =
@@ -1003,8 +1044,8 @@ export default function Home() {
     // Initial mark is rounded and compact for roughly the first
     // visual moment. Fluid advection takes over immediately afterward.
     const radius =
-      0.0062 +
-      Math.pow(intensity, 1.08) * 0.031;
+      0.016 +
+      Math.pow(intensity, 1.08) * 0.078;
 
     const stretch = 0.97 + Math.random() * 0.08;
 
@@ -1054,7 +1095,7 @@ export default function Home() {
       const sy = y + Math.sin(dropAngle) * distance;
 
       const dropForce = force * (0.04 + Math.random() * 0.12);
-      const dropRadius = radius * (0.14 + Math.random() * 0.25);
+      const dropRadius = radius * (0.15 + Math.random() * 0.27);
 
       const dropDx = Math.cos(dropAngle) * dropForce;
       const dropDy = Math.sin(dropAngle) * dropForce;
